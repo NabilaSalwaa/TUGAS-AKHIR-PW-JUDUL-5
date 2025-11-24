@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator Interaktif</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        html {
+            overflow-y: scroll;
+            height: 100%;
+        }
+
+        body {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            height: auto;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            padding: 20px;
+            padding-top: 40px;
+            padding-bottom: 60px;
+            position: relative;
+            overflow-x: hidden;
+            overflow-y: scroll;
+        }
+
+        body::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            background: 
+                radial-gradient(circle at 20% 80%, rgba(240, 147, 251, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(102, 126, 234, 0.3) 0%, transparent 50%),
+                radial-gradient(circle at 40% 40%, rgba(118, 75, 162, 0.2) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.15) 0%, transparent 70%);
+            border-radius: 50%;
+            top: -300px;
+            right: -300px;
+            animation: float 8s ease-in-out infinite;
+            filter: blur(40px);
+            z-index: 0;
+        }
+
+        @keyframes float {
+            0%, 100% {
+                transform: translate(0, 0) scale(1);
+            }
+            33% {
+                transform: translate(30px, -30px) scale(1.1);
+            }
+            66% {
+                transform: translate(-20px, 20px) scale(0.9);
+            }
+        }
+
+        .calculator {
+            width: 100%;
+            max-width: 420px;
+            background: rgba(30, 30, 46, 0.95);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 24px;
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.05),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            overflow: visible;
+            position: relative;
+            z-index: 10;
+            animation: slideIn 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+            margin-bottom: 60px;
+        }
+
+        @keyframes slideIn {
+            0% {
+                opacity: 0;
+                transform: translateY(-40px) scale(0.9);
+            }
+            60% {
+                opacity: 1;
+                transform: translateY(5px) scale(1.02);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .calculator-header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            padding: 18px 20px;
+            text-align: center;
+            color: white;
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 2px;
+            text-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .calculator-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.2), transparent);
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { left: -100%; }
+            100% { left: 100%; }
+        }
+
+        .display-container {
+            padding: 20px;
+            background: 
+                linear-gradient(135deg, rgba(45, 45, 68, 0.8) 0%, rgba(30, 30, 46, 0.9) 100%);
+            border-bottom: 1px solid rgba(102, 126, 234, 0.2);
+            color: white;
+            text-align: right;
+            min-height: 120px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            position: relative;
+        }
+
+        .display-container::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, #667eea, transparent);
+            opacity: 0.5;
+        }
+
+        .history {
+            min-height: 20px;
+            font-size: 14px;
+            color: #888;
+            margin-bottom: 8px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            animation: fadeIn 0.3s ease-in;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .display {
+            font-size: 2.5rem;
+            font-weight: 300;
+            min-height: 60px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: #ffffff;
+            text-shadow: 
+                0 0 20px rgba(102, 126, 234, 0.8),
+                0 0 40px rgba(102, 126, 234, 0.4),
+                0 2px 4px rgba(0, 0, 0, 0.5);
+            animation: numberPop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+            letter-spacing: 1px;
+        }
+
+        @keyframes numberPop {
+            0% { 
+                transform: scale(0.9);
+                opacity: 0.8;
+            }
+            50% { 
+                transform: scale(1.05);
+                opacity: 1;
+            }
+            100% { 
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .memory-indicator {
+            font-size: 13px;
+            color: #667eea;
+            margin-top: 8px;
+            min-height: 18px;
+            font-weight: 500;
+        }
+
+        .buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 2px;
+            background-color: #1a1a2e;
+            padding: 2px;
+            border-radius: 0 0 24px 24px;
+        }
+
+        button {
+            border: none;
+            padding: 18px;
+            font-size: 1.2rem;
+            background: linear-gradient(135deg, #3a3a58 0%, #2d2d44 100%);
+            color: #ffffff;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            box-shadow: 
+                0 2px 8px rgba(0, 0, 0, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.25) 0%, transparent 70%);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s ease-out, height 0.6s ease-out;
+        }
+
+        button:hover::before {
+            width: 400px;
+            height: 400px;
+        }
+
+        button:hover {
+            transform: translateY(-3px) scale(1.02);
+            box-shadow: 
+                0 8px 20px rgba(102, 126, 234, 0.4),
+                0 0 20px rgba(102, 126, 234, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.1);
+        }
+
+        button:active {
+            transform: translateY(-1px) scale(0.98);
+            box-shadow: 
+                0 3px 10px rgba(102, 126, 234, 0.3),
+                inset 0 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .operator {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #8b5cf6 100%);
+            color: white;
+            font-weight: 700;
+            box-shadow: 
+                0 4px 15px rgba(102, 126, 234, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .operator:hover {
+            background: linear-gradient(135deg, #8b5cf6 0%, #764ba2 50%, #667eea 100%);
+            box-shadow: 
+                0 8px 25px rgba(102, 126, 234, 0.6),
+                0 0 30px rgba(102, 126, 234, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .equals {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 50%, #ff6b9d 100%);
+            color: white;
+            font-weight: 800;
+            font-size: 1.6rem;
+            box-shadow: 
+                0 6px 20px rgba(245, 87, 108, 0.5),
+                0 0 40px rgba(240, 147, 251, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            position: relative;
+        }
+
+        .equals::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, transparent 0%, rgba(255, 255, 255, 0.1) 50%, transparent 100%);
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .equals:hover {
+            background: linear-gradient(135deg, #ff6b9d 0%, #f5576c 50%, #f093fb 100%);
+            box-shadow: 
+                0 10px 30px rgba(245, 87, 108, 0.7),
+                0 0 50px rgba(240, 147, 251, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.4);
+        }
+
+        .equals:hover::after {
+            opacity: 1;
+        }
+
+        .memory {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 50%, #43e97b 100%);
+            color: white;
+            font-weight: 700;
+            font-size: 1.05rem;
+            box-shadow: 
+                0 4px 15px rgba(79, 172, 254, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .memory:hover {
+            background: linear-gradient(135deg, #43e97b 0%, #00f2fe 50%, #4facfe 100%);
+            box-shadow: 
+                0 8px 25px rgba(79, 172, 254, 0.6),
+                0 0 30px rgba(0, 242, 254, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .special {
+            background: linear-gradient(135deg, #4a4a6a 0%, #3d3d5c 100%);
+            color: #ffffff;
+            font-weight: 700;
+            box-shadow: 
+                0 3px 12px rgba(61, 61, 92, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        }
+
+        .special:hover {
+            background: linear-gradient(135deg, #5a5a7a 0%, #4a4a6a 100%);
+            box-shadow: 
+                0 6px 20px rgba(61, 61, 92, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .history-panel {
+            padding: 15px 18px;
+            background: 
+                linear-gradient(135deg, rgba(30, 30, 46, 0.95) 0%, rgba(45, 45, 68, 0.9) 100%);
+            backdrop-filter: blur(10px);
+            color: white;
+            border-top: 2px solid rgba(102, 126, 234, 0.5);
+            max-height: 180px;
+            overflow: visible;
+            transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+            box-shadow: inset 0 1px 0 rgba(102, 126, 234, 0.2);
+            border-radius: 0 0 24px 24px;
+        }
+
+        .history-panel.hide {
+            max-height: 0;
+            padding: 0 20px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .history-panel h3 {
+            font-size: 1rem;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .clear-history {
+            background: transparent;
+            border: 1px solid #667eea;
+            color: #667eea;
+            padding: 4px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.8rem;
+            transition: all 0.2s;
+        }
+
+        .clear-history:hover {
+            background: #667eea;
+            color: white;
+        }
+
+        .history-list {
+            list-style-type: none;
+            max-height: 110px;
+            overflow-y: auto;
+        }
+
+        .history-list::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .history-list::-webkit-scrollbar-track {
+            background: #1e1e2e;
+            border-radius: 10px;
+        }
+
+        .history-list::-webkit-scrollbar-thumb {
+            background: #667eea;
+            border-radius: 10px;
+        }
+
+        .history-list li {
+            padding: 8px 12px;
+            background: 
+                linear-gradient(135deg, rgba(102, 126, 234, 0.12) 0%, rgba(118, 75, 162, 0.08) 100%);
+            border-left: 4px solid #667eea;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-radius: 8px;
+            margin-bottom: 6px;
+            animation: slideInHistory 0.4s ease-out;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .history-list li .calc-expression {
+            flex: 1;
+            color: #fff;
+        }
+
+        .history-list li .calc-result {
+            font-weight: 600;
+            color: #667eea;
+            margin-left: 10px;
+        }
+
+        .history-list li.empty-state {
+            background: transparent;
+            border: 2px dashed #2d2d44;
+            border-left: 2px dashed #2d2d44;
+            color: #888;
+            cursor: default;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        @keyframes slideInHistory {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .history-list li:hover:not(.empty-state) {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3) 0%, rgba(240, 147, 251, 0.2) 100%);
+            transform: translateX(8px) scale(1.02);
+            border-left-color: #f093fb;
+            border-left-width: 5px;
+            box-shadow: 
+                0 6px 20px rgba(102, 126, 234, 0.4),
+                0 0 30px rgba(240, 147, 251, 0.2);
+        }
+
+        .history-list li:last-child {
+            border-bottom: none;
+        }
+
+        .history-toggle {
+            text-align: center;
+            padding: 12px;
+            background: linear-gradient(135deg, rgba(45, 45, 68, 0.9) 0%, rgba(30, 30, 46, 0.95) 100%);
+            color: #667eea;
+            cursor: pointer;
+            font-size: 0.9rem;
+            font-weight: 700;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            border-top: 1px solid rgba(102, 126, 234, 0.3);
+            position: relative;
+            text-shadow: 0 0 10px rgba(102, 126, 234, 0.3);
+        }
+
+        .history-toggle::before {
+            content: '';
+            position: absolute;
+            width: 40px;
+            height: 3px;
+            background: #667eea;
+            top: 5px;
+            left: 50%;
+            transform: translateX(-50%);
+            border-radius: 2px;
+            transition: all 0.3s;
+        }
+
+        .history-toggle:hover {
+            background: linear-gradient(135deg, rgba(61, 61, 92, 0.95) 0%, rgba(45, 45, 68, 0.9) 100%);
+            color: #f093fb;
+            text-shadow: 0 0 15px rgba(240, 147, 251, 0.5);
+        }
+
+        .history-toggle:hover::before {
+            background: linear-gradient(90deg, #667eea, #f093fb);
+            box-shadow: 0 0 10px rgba(102, 126, 234, 0.5);
+        }
+
+        .history-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            margin-left: 10px;
+            font-weight: 800;
+            box-shadow: 
+                0 3px 10px rgba(245, 87, 108, 0.4),
+                0 0 20px rgba(240, 147, 251, 0.3);
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% {
+                box-shadow: 
+                    0 3px 10px rgba(245, 87, 108, 0.4),
+                    0 0 20px rgba(240, 147, 251, 0.3);
+            }
+            50% {
+                box-shadow: 
+                    0 3px 15px rgba(245, 87, 108, 0.6),
+                    0 0 30px rgba(240, 147, 251, 0.5);
+            }
+        }
+
+        .error-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, #f5576c 0%, #f093fb 100%);
+            color: white;
+            padding: 20px 40px;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+            z-index: 1000;
+            animation: errorPop 0.3s ease-out;
+            display: none;
+        }
+
+        @keyframes errorPop {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.8);
+            }
+            100% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+        }
+
+        .error-message.show {
+            display: block;
+        }
+
+        @media (max-width: 480px) {
+            .calculator {
+                max-width: 100%;
+            }
+
+            button {
+                padding: 18px;
+                font-size: 1.1rem;
+            }
+            
+            .display {
+                font-size: 2.2rem;
+            }
+
+            .memory {
+                font-size: 0.9rem;
+            }
+        }
+
+        @media (max-width: 360px) {
+            button {
+                padding: 15px;
+                font-size: 1rem;
+            }
+            
+            .display {
+                font-size: 1.8rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="error-message" id="error-message">
+        <strong>Error!</strong><br>
+        <span id="error-text"></span>
+    </div>
+
+    <div class="calculator">
+        <div class="calculator-header">
+            🧮 KALKULATOR INTERAKTIF
+        </div>
+        <div class="display-container">
+            <div class="history" id="history"></div>
+            <div class="display" id="display">0</div>
+            <div class="memory-indicator" id="memory-indicator"></div>
+        </div>
+        <div class="buttons">
+            <button class="memory" onclick="memoryClear()" title="Memory Clear">MC</button>
+            <button class="memory" onclick="memoryRecall()" title="Memory Recall">MR</button>
+            <button class="memory" onclick="memoryAdd()" title="Memory Add">M+</button>
+            <button class="memory" onclick="memorySubtract()" title="Memory Subtract">M-</button>
+            
+            <button class="special" onclick="clearEntry()" title="Clear Entry (Delete)">CE</button>
+            <button class="special" onclick="clearAll()" title="Clear All (Escape)">C</button>
+            <button class="special" onclick="backspace()" title="Backspace">⌫</button>
+            <button class="operator" onclick="appendOperator('÷')" title="Divide (/)">÷</button>
+            
+            <button onclick="appendNumber('7')" title="7">7</button>
+            <button onclick="appendNumber('8')" title="8">8</button>
+            <button onclick="appendNumber('9')" title="9">9</button>
+            <button class="operator" onclick="appendOperator('×')" title="Multiply (*)">×</button>
+            
+            <button onclick="appendNumber('4')" title="4">4</button>
+            <button onclick="appendNumber('5')" title="5">5</button>
+            <button onclick="appendNumber('6')" title="6">6</button>
+            <button class="operator" onclick="appendOperator('-')" title="Subtract (-)">-</button>
+            
+            <button onclick="appendNumber('1')" title="1">1</button>
+            <button onclick="appendNumber('2')" title="2">2</button>
+            <button onclick="appendNumber('3')" title="3">3</button>
+            <button class="operator" onclick="appendOperator('+')" title="Add (+)">+</button>
+            
+            <button class="special" onclick="toggleSign()" title="Toggle Sign (±)">±</button>
+            <button onclick="appendNumber('0')" title="0">0</button>
+            <button onclick="appendDecimal()" title="Decimal Point (.)">.</button>
+            <button class="equals" onclick="calculate()" title="Equals (Enter)">=</button>
+        </div>
+        <div class="history-toggle" onclick="toggleHistory()" id="history-toggle" title="Klik untuk membuka/tutup riwayat perhitungan">
+            <span id="toggle-icon">▲</span> 📜 Riwayat Perhitungan <span class="history-badge" id="history-badge">0</span>
+        </div>
+        <div class="history-panel" id="history-panel">
+            <div class="history-header">
+                <h3>📊 5 Perhitungan Terakhir</h3>
+                <button class="clear-history" onclick="clearHistory()" title="Hapus semua riwayat perhitungan">🗑️ Hapus</button>
+            </div>
+            <ul class="history-list" id="history-list">
+                <li class="empty-state">
+                    <div style="font-size: 2rem; margin-bottom: 8px;">📝</div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">Belum ada perhitungan</div>
+                    <small style="opacity: 0.7; font-size: 0.85rem; display: block; line-height: 1.4;">
+                        Lakukan perhitungan untuk melihat riwayat di sini.<br>
+                        💡 Klik pada riwayat untuk menggunakan hasilnya!
+                    </small>
+                </li>
+            </ul>
+        </div>
+    </div>
+
+    <script>
+        // State variables
+        let displayValue = '0';
+        let firstOperand = null;
+        let operator = null;
+        let waitingForSecondOperand = false;
+        let memoryValue = 0;
+        let calculationHistory = [];
+        let isHistoryVisible = true;
+
+        // DOM Elements
+        const displayElement = document.getElementById('display');
+        const historyElement = document.getElementById('history');
+        const memoryIndicatorElement = document.getElementById('memory-indicator');
+        const historyListElement = document.getElementById('history-list');
+        const historyPanelElement = document.getElementById('history-panel');
+        const errorMessageElement = document.getElementById('error-message');
+        const errorTextElement = document.getElementById('error-text');
+
+        // Update display with animation
+        function updateDisplay() {
+            displayElement.style.animation = 'none';
+            setTimeout(() => {
+                displayElement.style.animation = 'numberPop 0.2s ease-out';
+            }, 10);
+            displayElement.textContent = displayValue;
+            memoryIndicatorElement.textContent = memoryValue !== 0 ? `💾 Memory: ${formatNumber(memoryValue)}` : '';
+        }
+
+        // Format number for better readability
+        function formatNumber(num) {
+            const number = parseFloat(num);
+            if (isNaN(number)) return '0';
+            if (Math.abs(number) > 999999999) {
+                return number.toExponential(5);
+            }
+            return number.toString();
+        }
+
+        // Append number to display
+        function appendNumber(number) {
+            if (waitingForSecondOperand) {
+                displayValue = number;
+                waitingForSecondOperand = false;
+            } else {
+                if (displayValue.length >= 12) {
+                    showError('Maksimal 12 digit');
+                    return;
+                }
+                displayValue = displayValue === '0' ? number : displayValue + number;
+            }
+            updateDisplay();
+        }
+
+        // Append decimal point
+        function appendDecimal() {
+            if (waitingForSecondOperand) {
+                displayValue = '0.';
+                waitingForSecondOperand = false;
+            } else if (displayValue.indexOf('.') === -1) {
+                displayValue += '.';
+            }
+            updateDisplay();
+        }
+
+        // Handle operator input
+        function appendOperator(nextOperator) {
+            const inputValue = parseFloat(displayValue);
+            
+            if (firstOperand === null) {
+                firstOperand = inputValue;
+            } else if (operator && !waitingForSecondOperand) {
+                const result = performCalculation();
+                if (result === null) return;
+                displayValue = formatNumber(result);
+                firstOperand = parseFloat(displayValue);
+            }
+            
+            operator = nextOperator;
+            waitingForSecondOperand = true;
+            historyElement.style.animation = 'fadeIn 0.3s ease-in';
+            historyElement.textContent = `${formatNumber(firstOperand)} ${operator}`;
+            updateDisplay();
+        }
+
+        // Perform calculation
+        function performCalculation() {
+            const inputValue = parseFloat(displayValue);
+            let result;
+            
+            if (operator === '+') {
+                result = firstOperand + inputValue;
+            } else if (operator === '-') {
+                result = firstOperand - inputValue;
+            } else if (operator === '×') {
+                result = firstOperand * inputValue;
+            } else if (operator === '÷') {
+                if (inputValue === 0) {
+                    showError('Pembagian dengan nol tidak diperbolehkan!');
+                    clearAll();
+                    return null;
+                }
+                result = firstOperand / inputValue;
+            } else {
+                return inputValue;
+            }
+            
+            // Check for overflow
+            if (!isFinite(result)) {
+                showError('Hasil terlalu besar!');
+                clearAll();
+                return null;
+            }
+            
+            return parseFloat(result.toFixed(10));
+        }
+
+        // Calculate and display result
+        function calculate() {
+            if (operator && firstOperand !== null && !waitingForSecondOperand) {
+                const secondOperand = displayValue;
+                const result = performCalculation();
+                
+                if (result === null) return;
+                
+                // Add to history
+                const calculation = `${formatNumber(firstOperand)} ${operator} ${formatNumber(secondOperand)} = ${formatNumber(result)}`;
+                addToHistory(calculation);
+                
+                displayValue = formatNumber(result);
+                historyElement.textContent = '';
+                firstOperand = null;
+                operator = null;
+                waitingForSecondOperand = false;
+                updateDisplay();
+            }
+        }
+
+        // Clear entry
+        function clearEntry() {
+            displayValue = '0';
+            updateDisplay();
+        }
+
+        // Clear all
+        function clearAll() {
+            displayValue = '0';
+            firstOperand = null;
+            operator = null;
+            waitingForSecondOperand = false;
+            historyElement.textContent = '';
+            updateDisplay();
+        }
+
+        // Backspace
+        function backspace() {
+            if (waitingForSecondOperand) return;
+            if (displayValue.length > 1) {
+                displayValue = displayValue.slice(0, -1);
+            } else {
+                displayValue = '0';
+            }
+            updateDisplay();
+        }
+
+        // Toggle sign
+        function toggleSign() {
+            const value = parseFloat(displayValue);
+            displayValue = (value * -1).toString();
+            if (firstOperand !== null && waitingForSecondOperand) {
+                firstOperand = parseFloat(displayValue);
+                historyElement.textContent = `${formatNumber(firstOperand)} ${operator || ''}`;
+            }
+            updateDisplay();
+        }
+
+        // Memory functions
+        function memoryClear() {
+            memoryValue = 0;
+            updateDisplay();
+            showNotification('Memory cleared');
+        }
+
+        function memoryRecall() {
+            if (memoryValue === 0) {
+                showNotification('Memory is empty');
+                return;
+            }
+            displayValue = memoryValue.toString();
+            waitingForSecondOperand = false;
+            updateDisplay();
+        }
+
+        function memoryAdd() {
+            memoryValue += parseFloat(displayValue);
+            updateDisplay();
+            showNotification(`Added to memory: ${formatNumber(memoryValue)}`);
+        }
+
+        function memorySubtract() {
+            memoryValue -= parseFloat(displayValue);
+            updateDisplay();
+            showNotification(`Subtracted from memory: ${formatNumber(memoryValue)}`);
+        }
+
+        // History functions
+        function addToHistory(calculation) {
+            calculationHistory.unshift(calculation);
+            if (calculationHistory.length > 5) {
+                calculationHistory.pop();
+            }
+            updateHistoryList();
+            
+            // Show notification about new history
+            if (!isHistoryVisible) {
+                showNotification('✓ Disimpan ke riwayat perhitungan');
+            }
+        }
+
+        function updateHistoryList() {
+            historyListElement.innerHTML = '';
+            const historyBadge = document.getElementById('history-badge');
+            
+            if (calculationHistory.length === 0) {
+                const li = document.createElement('li');
+                li.className = 'empty-state';
+                li.innerHTML = `
+                    <div style="font-size: 2rem; margin-bottom: 8px;">📝</div>
+                    <div style="font-weight: 600; margin-bottom: 5px;">Belum ada perhitungan</div>
+                    <small style="opacity: 0.7; font-size: 0.85rem; display: block; line-height: 1.4;">
+                        Lakukan perhitungan untuk melihat riwayat di sini.<br>
+                        💡 <strong>Tip:</strong> Klik pada item riwayat untuk menggunakan hasilnya!
+                    </small>
+                `;
+                historyListElement.appendChild(li);
+                historyBadge.textContent = '0';
+            } else {
+                calculationHistory.forEach((item, index) => {
+                    const li = document.createElement('li');
+                    
+                    // Split calculation into expression and result
+                    const parts = item.split('=');
+                    const expression = parts[0].trim();
+                    const result = parts[1].trim();
+                    
+                    li.innerHTML = `
+                        <span class="calc-expression">🔢 ${expression} =</span>
+                        <span class="calc-result">✨ ${result}</span>
+                    `;
+                    li.title = '👆 Klik untuk menggunakan hasil: ' + result;
+                    li.onclick = () => useHistoryResult(item);
+                    li.style.animationDelay = `${index * 0.05}s`;
+                    historyListElement.appendChild(li);
+                });
+                historyBadge.textContent = calculationHistory.length;
+            }
+        }
+
+        function useHistoryResult(calculation) {
+            const result = calculation.split('=')[1].trim();
+            displayValue = result;
+            updateDisplay();
+            showNotification('✅ Hasil dimuat dari riwayat!');
+        }
+
+        function clearHistory() {
+            if (calculationHistory.length === 0) {
+                showNotification('⚠️ Riwayat sudah kosong');
+                return;
+            }
+            calculationHistory = [];
+            updateHistoryList();
+            showNotification('🗑️ Semua riwayat telah dihapus');
+        }
+
+        function toggleHistory() {
+            isHistoryVisible = !isHistoryVisible;
+            const toggleIcon = document.getElementById('toggle-icon');
+            const historyBadge = document.getElementById('history-badge');
+            
+            if (isHistoryVisible) {
+                historyPanelElement.classList.remove('hide');
+                toggleIcon.textContent = '▲';
+            } else {
+                historyPanelElement.classList.add('hide');
+                toggleIcon.textContent = '▼';
+            }
+        }
+
+        // Error handling
+        function showError(message) {
+            errorTextElement.textContent = message;
+            errorMessageElement.classList.add('show');
+            setTimeout(() => {
+                errorMessageElement.classList.remove('show');
+            }, 2000);
+        }
+
+        // Notification
+        function showNotification(message) {
+            const originalText = historyElement.textContent;
+            historyElement.textContent = message;
+            historyElement.style.color = '#667eea';
+            setTimeout(() => {
+                historyElement.textContent = originalText;
+                historyElement.style.color = '#888';
+            }, 1500);
+        }
+
+        // Keyboard support
+        document.addEventListener('keydown', function(event) {
+            const key = event.key;
+            
+            // Prevent default for calculator keys
+            if (['+', '-', '*', '/', 'Enter', '='].includes(key)) {
+                event.preventDefault();
+            }
+            
+            if (key >= '0' && key <= '9') {
+                appendNumber(key);
+            } else if (key === '.') {
+                appendDecimal();
+            } else if (key === '+') {
+                appendOperator('+');
+            } else if (key === '-') {
+                appendOperator('-');
+            } else if (key === '*') {
+                appendOperator('×');
+            } else if (key === '/') {
+                appendOperator('÷');
+            } else if (key === 'Enter' || key === '=') {
+                calculate();
+            } else if (key === 'Escape') {
+                clearAll();
+            } else if (key === 'Delete') {
+                clearEntry();
+            } else if (key === 'Backspace') {
+                backspace();
+            }
+        });
+
+        // Initialize display
+        updateDisplay();
+        updateHistoryList();
+
+        // Welcome animation
+        setTimeout(() => {
+            showNotification('👋 Selamat datang! Lihat riwayat di bawah 👇');
+        }, 500);
+        
+        // Highlight history panel on first load
+        setTimeout(() => {
+            const historyToggle = document.getElementById('history-toggle');
+            historyToggle.style.animation = 'pulse 1s ease-in-out 2';
+        }, 2000);
+    </script>
+</body>
+</html>
